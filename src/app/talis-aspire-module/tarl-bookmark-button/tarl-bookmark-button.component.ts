@@ -3,6 +3,7 @@ import {
   Input,
   OnInit,
   DoCheck,
+  ElementRef,
   Inject,
   Optional,
 } from '@angular/core';
@@ -13,6 +14,9 @@ import {
   TalisAspireConfig,
   extractMmsIds,
   buildOpenUrlParams,
+  detectPrimoView,
+  shouldDisplayBookmarkButton,
+  PrimoView,
 } from '../talis-aspire.config';
 
 interface BookmarkableItem {
@@ -33,6 +37,9 @@ export class TarlBookmarkButtonComponent implements OnInit, DoCheck {
 
   bookmarkableItems: BookmarkableItem[] = [];
   displayButton = true;
+  // Which Primo view this instance was rendered in (search results or full
+  // display). Determined once in ngOnInit; record navigation stays in-view.
+  view: PrimoView = 'unknown';
   private config!: TalisAspireConfig;
 
   // Tracks the last searchResult we built bookmark URLs for, so we can detect
@@ -40,6 +47,7 @@ export class TarlBookmarkButtonComponent implements OnInit, DoCheck {
   private lastSearchResult: unknown;
 
   constructor(
+    private elementRef: ElementRef<HTMLElement>,
     @Optional() @Inject('MODULE_PARAMETERS') private moduleParameters: any,
   ) {}
 
@@ -47,7 +55,8 @@ export class TarlBookmarkButtonComponent implements OnInit, DoCheck {
     // Load configuration from MODULE_PARAMETERS
     try {
       this.config = getTalisAspireConfig(this.moduleParameters);
-      this.displayButton = this.config.displayBookmarkThisButton ?? true;
+      this.view = detectPrimoView(this.elementRef?.nativeElement);
+      this.displayButton = shouldDisplayBookmarkButton(this.config, this.view);
     } catch (error) {
       console.error('Failed to load Talis Aspire configuration:', error);
       return;

@@ -6,6 +6,8 @@
     "httpBaseUrl": "http://your-institution.rl.talis.com/",
     "relatedListsDisplayLabel": "Cited on reading lists:",
     "displayBookmarkThisButton": true,
+    "displayBookmarkThisButtonOnSearchResults": true,
+    "displayBookmarkThisButtonOnFullDisplay": true,
     "bookmarkThisTitleAttribute": "bookmark this item to reading lists",
     "bookmarkThisButtonText": "Send to reading lists"
   }

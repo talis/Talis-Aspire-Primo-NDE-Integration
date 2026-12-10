@@ -380,6 +380,16 @@
         <p class="hint">Turns the bookmark-this button on or off entirely.</p>
       </div>
 
+      <div class="field checkbox-field">
+        <label><input id="display-bookmark-search-results" type="checkbox" /> Show the bookmark button in search results</label>
+        <p class="hint">Show the button on each record in the results list. Ignored when the button is turned off entirely.</p>
+      </div>
+
+      <div class="field checkbox-field">
+        <label><input id="display-bookmark-full-display" type="checkbox" /> Show the bookmark button on the full record page</label>
+        <p class="hint">Show the button on the full record display. Ignored when the button is turned off entirely.</p>
+      </div>
+
       <div class="field">
         <label for="bookmark-title-attribute">Bookmark button tooltip</label>
         <input id="bookmark-title-attribute" type="text" />
@@ -432,6 +442,8 @@
   var DEFAULTS = {
     relatedListsDisplayLabel: "Cited on reading lists:",
     displayBookmarkThisButton: true,
+    displayBookmarkThisButtonOnSearchResults: true,
+    displayBookmarkThisButtonOnFullDisplay: true,
     bookmarkThisTitleAttribute: "bookmark this item to reading lists",
     bookmarkThisButtonText: "Send To Reading Lists"
   };
@@ -447,6 +459,8 @@
   var mmsIdInput = document.getElementById("mms-id");
   var relatedListsLabelInput = document.getElementById("related-lists-label");
   var displayBookmarkCheckbox = document.getElementById("display-bookmark-button");
+  var displayBookmarkSearchResultsCheckbox = document.getElementById("display-bookmark-search-results");
+  var displayBookmarkFullDisplayCheckbox = document.getElementById("display-bookmark-full-display");
   var bookmarkTitleInput = document.getElementById("bookmark-title-attribute");
   var bookmarkButtonTextInput = document.getElementById("bookmark-button-text");
   var formatRadios = document.querySelectorAll('input[name="format"]');
@@ -466,6 +480,8 @@
 
   relatedListsLabelInput.value = DEFAULTS.relatedListsDisplayLabel;
   displayBookmarkCheckbox.checked = DEFAULTS.displayBookmarkThisButton;
+  displayBookmarkSearchResultsCheckbox.checked = DEFAULTS.displayBookmarkThisButtonOnSearchResults;
+  displayBookmarkFullDisplayCheckbox.checked = DEFAULTS.displayBookmarkThisButtonOnFullDisplay;
   bookmarkTitleInput.value = DEFAULTS.bookmarkThisTitleAttribute;
   bookmarkButtonTextInput.value = DEFAULTS.bookmarkThisButtonText;
 
@@ -646,7 +662,13 @@
 
   mmsIdInput.addEventListener("input", updatePreview);
   relatedListsLabelInput.addEventListener("input", updatePreview);
-  displayBookmarkCheckbox.addEventListener("change", updatePreview);
+  displayBookmarkCheckbox.addEventListener("change", function () {
+    displayBookmarkSearchResultsCheckbox.disabled = !displayBookmarkCheckbox.checked;
+    displayBookmarkFullDisplayCheckbox.disabled = !displayBookmarkCheckbox.checked;
+    updatePreview();
+  });
+  displayBookmarkSearchResultsCheckbox.addEventListener("change", updatePreview);
+  displayBookmarkFullDisplayCheckbox.addEventListener("change", updatePreview);
   bookmarkTitleInput.addEventListener("input", updatePreview);
   bookmarkButtonTextInput.addEventListener("input", updatePreview);
   formatRadios.forEach(function (r) {
@@ -669,6 +691,12 @@
 
     var displayBookmark = displayBookmarkCheckbox.checked;
     if (displayBookmark !== DEFAULTS.displayBookmarkThisButton) cfg.displayBookmarkThisButton = displayBookmark;
+
+    var onSearchResults = displayBookmarkSearchResultsCheckbox.checked;
+    if (onSearchResults !== DEFAULTS.displayBookmarkThisButtonOnSearchResults) cfg.displayBookmarkThisButtonOnSearchResults = onSearchResults;
+
+    var onFullDisplay = displayBookmarkFullDisplayCheckbox.checked;
+    if (onFullDisplay !== DEFAULTS.displayBookmarkThisButtonOnFullDisplay) cfg.displayBookmarkThisButtonOnFullDisplay = onFullDisplay;
 
     var titleAttr = bookmarkTitleInput.value;
     if (titleAttr !== DEFAULTS.bookmarkThisTitleAttribute) cfg.bookmarkThisTitleAttribute = titleAttr;
@@ -713,7 +741,13 @@
     }
 
     if (displayBookmarkCheckbox.checked) {
-      addStatusRow(rows, "ok", "✅", 'Bookmark button shown, labelled "' + bookmarkButtonTextInput.value + '"');
+      var onSearch = displayBookmarkSearchResultsCheckbox.checked;
+      var onFull = displayBookmarkFullDisplayCheckbox.checked;
+      var where = onSearch && onFull ? "in search results and on the full record page"
+        : onSearch ? "in search results only"
+        : onFull ? "on the full record page only"
+        : "nowhere (both views are unticked)";
+      addStatusRow(rows, onSearch || onFull ? "ok" : "warn", onSearch || onFull ? "✅" : "⚠️", 'Bookmark button shown ' + where + ', labelled "' + bookmarkButtonTextInput.value + '"');
       addStatusRow(rows, "info", "💬", 'Bookmark button tooltip: "' + bookmarkTitleInput.value + '"');
     } else {
       addStatusRow(rows, "off", "🚫", "Bookmark button hidden");

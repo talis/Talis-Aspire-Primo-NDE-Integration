@@ -1,4 +1,4 @@
-import { getTalisAspireConfig, TALIS_ASPIRE_DEFAULTS } from './talis-aspire.config';
+import { getTalisAspireConfig, TALIS_ASPIRE_DEFAULTS, shouldDisplayBookmarkButton, detectPrimoView } from './talis-aspire.config';
 
 describe('talis-aspire.config', () => {
   describe('getTalisAspireConfig', () => {
@@ -66,6 +66,8 @@ describe('talis-aspire.config', () => {
 
       expect(config.relatedListsDisplayLabel).toBe(TALIS_ASPIRE_DEFAULTS.relatedListsDisplayLabel);
       expect(config.displayBookmarkThisButton).toBe(TALIS_ASPIRE_DEFAULTS.displayBookmarkThisButton);
+      expect(config.displayBookmarkThisButtonOnSearchResults).toBe(true);
+      expect(config.displayBookmarkThisButtonOnFullDisplay).toBe(true);
       expect(config.bookmarkThisTitleAttribute).toBe(TALIS_ASPIRE_DEFAULTS.bookmarkThisTitleAttribute);
       expect(config.bookmarkThisButtonText).toBe(TALIS_ASPIRE_DEFAULTS.bookmarkThisButtonText);
     });
@@ -77,6 +79,8 @@ describe('talis-aspire.config', () => {
           mmsIdInstitutionCode: 1234,
           relatedListsDisplayLabel: 'Custom Label',
           displayBookmarkThisButton: false,
+          displayBookmarkThisButtonOnSearchResults: false,
+          displayBookmarkThisButtonOnFullDisplay: false,
           bookmarkThisTitleAttribute: 'Custom Tooltip',
           bookmarkThisButtonText: 'Custom Button'
         }
@@ -86,6 +90,8 @@ describe('talis-aspire.config', () => {
 
       expect(config.relatedListsDisplayLabel).toBe('Custom Label');
       expect(config.displayBookmarkThisButton).toBe(false);
+      expect(config.displayBookmarkThisButtonOnSearchResults).toBe(false);
+      expect(config.displayBookmarkThisButtonOnFullDisplay).toBe(false);
       expect(config.bookmarkThisTitleAttribute).toBe('Custom Tooltip');
       expect(config.bookmarkThisButtonText).toBe('Custom Button');
     });
@@ -101,6 +107,72 @@ describe('talis-aspire.config', () => {
       const config = getTalisAspireConfig(params);
 
       expect(config.httpBaseUrl).toBe('http://test.rl.talis.com');
+    });
+  });
+
+  describe('per-view bookmark button settings', () => {
+    const base = { baseUrl: 'https://test.rl.talis.com/', mmsIdInstitutionCode: 1234 };
+
+    it('should coerce string values from Alma for the per-view settings', () => {
+      const config = getTalisAspireConfig({
+        ...base,
+        displayBookmarkThisButtonOnSearchResults: 'false',
+        displayBookmarkThisButtonOnFullDisplay: 'true',
+      });
+      expect(config.displayBookmarkThisButtonOnSearchResults).toBe(false);
+      expect(config.displayBookmarkThisButtonOnFullDisplay).toBe(true);
+    });
+
+    it('shouldDisplayBookmarkButton shows everywhere for a legacy config without per-view settings', () => {
+      const config = getTalisAspireConfig(base);
+      expect(shouldDisplayBookmarkButton(config, 'searchResults')).toBe(true);
+      expect(shouldDisplayBookmarkButton(config, 'fullDisplay')).toBe(true);
+      expect(shouldDisplayBookmarkButton(config, 'unknown')).toBe(true);
+    });
+
+    it('shouldDisplayBookmarkButton hides everywhere when the global switch is off', () => {
+      const config = getTalisAspireConfig({
+        ...base,
+        displayBookmarkThisButton: false,
+        displayBookmarkThisButtonOnSearchResults: true,
+        displayBookmarkThisButtonOnFullDisplay: true,
+      });
+      expect(shouldDisplayBookmarkButton(config, 'searchResults')).toBe(false);
+      expect(shouldDisplayBookmarkButton(config, 'fullDisplay')).toBe(false);
+      expect(shouldDisplayBookmarkButton(config, 'unknown')).toBe(false);
+    });
+
+    it('shouldDisplayBookmarkButton honours the per-view switches', () => {
+      const config = getTalisAspireConfig({
+        ...base,
+        displayBookmarkThisButtonOnSearchResults: false,
+      });
+      expect(shouldDisplayBookmarkButton(config, 'searchResults')).toBe(false);
+      expect(shouldDisplayBookmarkButton(config, 'fullDisplay')).toBe(true);
+      expect(shouldDisplayBookmarkButton(config, 'unknown')).toBe(true);
+    });
+  });
+
+  describe('detectPrimoView', () => {
+    it('detects full display from DOM ancestry', () => {
+      const wrapper = document.createElement('nde-full-display-container');
+      const el = document.createElement('div');
+      wrapper.appendChild(el);
+      expect(detectPrimoView(el, '/nde/search')).toBe('fullDisplay');
+    });
+
+    it('detects search results from DOM ancestry', () => {
+      const wrapper = document.createElement('nde-search-results-container');
+      const el = document.createElement('div');
+      wrapper.appendChild(el);
+      expect(detectPrimoView(el, '/nde/fulldisplay')).toBe('searchResults');
+    });
+
+    it('falls back to the route path when ancestry is inconclusive', () => {
+      const el = document.createElement('div');
+      expect(detectPrimoView(el, '/nde/fulldisplay')).toBe('fullDisplay');
+      expect(detectPrimoView(el, '/nde/search')).toBe('searchResults');
+      expect(detectPrimoView(null, '/nde/home')).toBe('unknown');
     });
   });
 });

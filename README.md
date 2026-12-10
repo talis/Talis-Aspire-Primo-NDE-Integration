@@ -127,6 +127,20 @@ The following fields are optional. If not provided, sensible defaults will be us
   - Set to `false` to show the button only in the search results list
   - Configurations created before these two settings existed keep showing the button in both places, so no change is needed unless you want to hide it in one view
 
+- **`bookmarkThisButtonRequireLogin`** (boolean, optional): Only show the bookmark button to users who are signed in to Primo
+  - Default: `false`
+  - Anonymous (guest) users will not see the button
+
+- **`bookmarkThisButtonUserGroups`** (list of strings, optional): Only show the bookmark button to users whose Alma user group is in this list
+  - Default: empty, meaning all users
+  - Use your institution's own Alma user group codes (as seen in the user's Primo JWT `userGroup`), matched case-insensitively. In Alma's configuration enter them as a comma-separated string, e.g. `"STAFF, FACULTY"`
+  - Can be combined with `bookmarkThisButtonRequireLogin`
+  - **Fault tolerant**: if the add-on cannot determine the user's login state or group (for example after a change in the Primo NDE shell), the button is shown to everyone and a warning is written to the browser console, so a shell change can never silently hide the button
+
+- **`debug`** (boolean, optional): Write the add-on's decisions (detected view, user login state and group, whether the button is shown) to the browser console
+  - Default: `false`
+  - Turn this on temporarily when asking a tester to report what Primo tells the add-on about their user
+
 - **`bookmarkThisTitleAttribute`** (string, optional): Tooltip text for the bookmark button
   - Default: `"bookmark this item to reading lists"`
 

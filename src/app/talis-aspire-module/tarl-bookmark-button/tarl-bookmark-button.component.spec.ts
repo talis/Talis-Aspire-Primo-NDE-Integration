@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TarlBookmarkButtonComponent } from './tarl-bookmark-button.component';
+import { Store } from '@ngrx/store';
+import { BehaviorSubject } from 'rxjs';
 
 describe('TarlBookmarkButtonComponent', () => {
   let component: TarlBookmarkButtonComponent;
@@ -244,6 +246,107 @@ describe('TarlBookmarkButtonComponent', () => {
       component['hostComponent'].searchResult = mockSearchResultWithoutMMS;
       component.ngDoCheck();
       expect(component.bookmarkableItems.length).toBe(0);
+    });
+  });
+
+  describe('user-based visibility', () => {
+    const guestState = { user: { isLoggedIn: false, decodedJwt: { userGroup: 'GUEST' } } };
+    const staffState = { user: { isLoggedIn: true, decodedJwt: { userGroup: 'STAFF' } } };
+    const studentState = { user: { isLoggedIn: true, decodedJwt: { userGroup: 'STUDENT' } } };
+
+    function createWithStore(params: any, store: any) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [TarlBookmarkButtonComponent],
+        providers: [
+          { provide: 'MODULE_PARAMETERS', useValue: params },
+          ...(store === undefined ? [] : [{ provide: Store, useValue: store }]),
+        ],
+      });
+      fixture = TestBed.createComponent(TarlBookmarkButtonComponent);
+      component = fixture.componentInstance;
+      component['hostComponent'] = { searchResult: mockSearchResultWithMMS };
+    }
+
+    afterEach(() => sessionStorage.removeItem('primoExploreJwt'));
+
+    it('shows to everyone when no user restriction is configured, without touching the store', () => {
+      const state$ = new BehaviorSubject(guestState);
+      spyOn(state$, 'pipe').and.callThrough();
+      createWithStore(mockModuleParameters, state$);
+      component.ngOnInit();
+      expect(component.displayButton).toBe(true);
+      expect(state$.pipe).not.toHaveBeenCalled();
+    });
+
+    it('requireLogin hides from guests and reacts to sign-in from the store', () => {
+      const state$ = new BehaviorSubject<any>(guestState);
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true } }, state$);
+      fixture.detectChanges();
+      expect(component.displayButton).toBe(false);
+      expect(fixture.nativeElement.querySelectorAll('button').length).toBe(0);
+
+      state$.next(studentState);
+      fixture.detectChanges();
+      expect(component.displayButton).toBe(true);
+      expect(fixture.nativeElement.querySelectorAll('button').length).toBe(1);
+    });
+
+    it('user groups restrict to the configured Alma groups', () => {
+      const state$ = new BehaviorSubject<any>(studentState);
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonUserGroups: 'STAFF, FACULTY' } }, state$);
+      component.ngOnInit();
+      expect(component.displayButton).toBe(false);
+
+      state$.next(staffState);
+      expect(component.displayButton).toBe(true);
+    });
+
+    it('falls back to the session JWT when the store is unavailable', () => {
+      const payload = btoa(JSON.stringify({ userGroup: 'GUEST' }));
+      sessionStorage.setItem('primoExploreJwt', `h.${payload}.s`);
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true } }, null);
+      component.ngOnInit();
+      expect(component.user.source).toBe('sessionStorage');
+      expect(component.displayButton).toBe(false);
+    });
+
+    it('fails open when neither the store nor the session JWT is usable', () => {
+      spyOn(console, 'warn');
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true, bookmarkThisButtonUserGroups: ['STAFF'] } }, null);
+      component.ngOnInit();
+      expect(component.user.source).toBe('none');
+      expect(component.displayButton).toBe(true);
+      expect(console.warn).toHaveBeenCalled();
+    });
+
+    it('fails open when the store has an unexpected shape', () => {
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true } }, new BehaviorSubject({ somethingElse: 1 }));
+      component.ngOnInit();
+      expect(component.displayButton).toBe(true);
+    });
+
+    it('fails open when the store throws', () => {
+      spyOn(console, 'warn');
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true } }, { pipe: () => { throw new Error('boom'); } });
+      component.ngOnInit();
+      expect(component.displayButton).toBe(true);
+    });
+
+    it('logs decisions to the console when debug is on', () => {
+      spyOn(console, 'log');
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true, debug: true } }, new BehaviorSubject(guestState));
+      component.ngOnInit();
+      expect(console.log).toHaveBeenCalledWith(jasmine.stringMatching(/Talis Aspire bookmark button/), jasmine.objectContaining({ displayButton: false }));
+    });
+
+    it('unsubscribes from the store on destroy', () => {
+      const state$ = new BehaviorSubject<any>(guestState);
+      createWithStore({ talisAspire: { ...mockModuleParameters.talisAspire, bookmarkThisButtonRequireLogin: true } }, state$);
+      component.ngOnInit();
+      component.ngOnDestroy();
+      state$.next(staffState);
+      expect(component.displayButton).toBe(false);
     });
   });
 

@@ -12,8 +12,18 @@ export interface TalisAspireConfig {
   displayBookmarkThisButton?: boolean;
   displayBookmarkThisButtonOnSearchResults?: boolean;
   displayBookmarkThisButtonOnFullDisplay?: boolean;
+  /** Only show the bookmark button to signed-in users. Default false. */
+  bookmarkThisButtonRequireLogin?: boolean;
+  /**
+   * Only show the bookmark button to users whose Alma user group code is in
+   * this list (case-insensitive). Empty or omitted means all users.
+   * Accepts an array or a comma-separated string (Alma sends strings).
+   */
+  bookmarkThisButtonUserGroups?: string[];
   bookmarkThisTitleAttribute?: string;
   bookmarkThisButtonText?: string;
+  /** Log add-on decisions to the browser console. Default false. */
+  debug?: boolean;
 }
 
 /**
@@ -25,8 +35,11 @@ export const TALIS_ASPIRE_DEFAULTS = {
   displayBookmarkThisButton: true,
   displayBookmarkThisButtonOnSearchResults: true,
   displayBookmarkThisButtonOnFullDisplay: true,
+  bookmarkThisButtonRequireLogin: false,
+  bookmarkThisButtonUserGroups: [] as string[],
   bookmarkThisTitleAttribute: 'bookmark this item to reading lists',
   bookmarkThisButtonText: 'Send To Reading Lists',
+  debug: false,
 };
 
 /**
@@ -41,6 +54,23 @@ function coerceBoolean(value: any): boolean | undefined {
     return value.trim().toLowerCase() === 'true';
   }
   return undefined;
+}
+
+/**
+ * Coerce a list value that may arrive as an array or as a comma-separated
+ * string (Alma sends all MODULE_PARAMETERS values as strings). Blank entries
+ * are dropped. Anything else yields an empty list.
+ */
+export function coerceStringList(value: any): string[] {
+  const raw: unknown[] = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(',')
+      : [];
+  return raw
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
 }
 
 /**
@@ -84,6 +114,10 @@ export function getTalisAspireConfig(moduleParameters: any): TalisAspireConfig {
   const displayBookmarkThisButtonOnFullDisplay = coerceBoolean(
     config.displayBookmarkThisButtonOnFullDisplay,
   );
+  const bookmarkThisButtonRequireLogin = coerceBoolean(
+    config.bookmarkThisButtonRequireLogin,
+  );
+  const debug = coerceBoolean(config.debug);
 
   // Apply defaults for optional fields
   return {
@@ -103,12 +137,19 @@ export function getTalisAspireConfig(moduleParameters: any): TalisAspireConfig {
     displayBookmarkThisButtonOnFullDisplay:
       displayBookmarkThisButtonOnFullDisplay ??
       TALIS_ASPIRE_DEFAULTS.displayBookmarkThisButtonOnFullDisplay,
+    bookmarkThisButtonRequireLogin:
+      bookmarkThisButtonRequireLogin ??
+      TALIS_ASPIRE_DEFAULTS.bookmarkThisButtonRequireLogin,
+    bookmarkThisButtonUserGroups: coerceStringList(
+      config.bookmarkThisButtonUserGroups,
+    ),
     bookmarkThisTitleAttribute:
       config.bookmarkThisTitleAttribute ??
       TALIS_ASPIRE_DEFAULTS.bookmarkThisTitleAttribute,
     bookmarkThisButtonText:
       config.bookmarkThisButtonText ??
       TALIS_ASPIRE_DEFAULTS.bookmarkThisButtonText,
+    debug: debug ?? TALIS_ASPIRE_DEFAULTS.debug,
   };
 }
 

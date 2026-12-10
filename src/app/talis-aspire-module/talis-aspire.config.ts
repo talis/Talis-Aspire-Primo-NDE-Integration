@@ -10,6 +10,8 @@ export interface TalisAspireConfig {
   mmsIdInstitutionCode: number;
   relatedListsDisplayLabel?: string;
   displayBookmarkThisButton?: boolean;
+  displayBookmarkThisButtonOnSearchResults?: boolean;
+  displayBookmarkThisButtonOnFullDisplay?: boolean;
   bookmarkThisTitleAttribute?: string;
   bookmarkThisButtonText?: string;
 }
@@ -21,6 +23,8 @@ export interface TalisAspireConfig {
 export const TALIS_ASPIRE_DEFAULTS = {
   relatedListsDisplayLabel: 'Cited on reading lists:',
   displayBookmarkThisButton: true,
+  displayBookmarkThisButtonOnSearchResults: true,
+  displayBookmarkThisButtonOnFullDisplay: true,
   bookmarkThisTitleAttribute: 'bookmark this item to reading lists',
   bookmarkThisButtonText: 'Send To Reading Lists',
 };
@@ -72,6 +76,14 @@ export function getTalisAspireConfig(moduleParameters: any): TalisAspireConfig {
   const displayBookmarkThisButton = coerceBoolean(
     config.displayBookmarkThisButton,
   );
+  // Per-view visibility. Both default to true so that configurations written
+  // before these settings existed keep showing the button everywhere.
+  const displayBookmarkThisButtonOnSearchResults = coerceBoolean(
+    config.displayBookmarkThisButtonOnSearchResults,
+  );
+  const displayBookmarkThisButtonOnFullDisplay = coerceBoolean(
+    config.displayBookmarkThisButtonOnFullDisplay,
+  );
 
   // Apply defaults for optional fields
   return {
@@ -85,6 +97,12 @@ export function getTalisAspireConfig(moduleParameters: any): TalisAspireConfig {
     displayBookmarkThisButton:
       displayBookmarkThisButton ??
       TALIS_ASPIRE_DEFAULTS.displayBookmarkThisButton,
+    displayBookmarkThisButtonOnSearchResults:
+      displayBookmarkThisButtonOnSearchResults ??
+      TALIS_ASPIRE_DEFAULTS.displayBookmarkThisButtonOnSearchResults,
+    displayBookmarkThisButtonOnFullDisplay:
+      displayBookmarkThisButtonOnFullDisplay ??
+      TALIS_ASPIRE_DEFAULTS.displayBookmarkThisButtonOnFullDisplay,
     bookmarkThisTitleAttribute:
       config.bookmarkThisTitleAttribute ??
       TALIS_ASPIRE_DEFAULTS.bookmarkThisTitleAttribute,
@@ -194,4 +212,63 @@ export function buildOpenUrlParams(addata: any): string {
         `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
     )
     .join('&');
+}
+
+/**
+ * The Primo NDE view a custom component has been rendered in.
+ * 'unknown' is returned when neither signal is conclusive; callers should
+ * treat it permissively.
+ */
+export type PrimoView = 'searchResults' | 'fullDisplay' | 'unknown';
+
+/**
+ * Work out which Primo NDE view an element is rendered in.
+ *
+ * Primo does not tell custom components where they are, so inspect the DOM
+ * ancestry (the full record page wraps results in nde-full-display-container,
+ * the results list in nde-search-results-container) and fall back to the
+ * route path.
+ */
+export function detectPrimoView(
+  element: Element | null | undefined,
+  pathname: string = typeof window !== 'undefined'
+    ? window.location.pathname
+    : '',
+): PrimoView {
+  if (element?.closest) {
+    if (element.closest('nde-full-display-container')) {
+      return 'fullDisplay';
+    }
+    if (element.closest('nde-search-results-container')) {
+      return 'searchResults';
+    }
+  }
+  if (/\/fulldisplay(\/|$)/i.test(pathname)) {
+    return 'fullDisplay';
+  }
+  if (/\/search(\/|$)/i.test(pathname)) {
+    return 'searchResults';
+  }
+  return 'unknown';
+}
+
+/**
+ * Whether the bookmark button should be shown for a given view, honouring the
+ * global switch first and then the per-view switch. Unknown views are shown
+ * whenever the global switch is on.
+ */
+export function shouldDisplayBookmarkButton(
+  config: TalisAspireConfig,
+  view: PrimoView,
+): boolean {
+  if (!(config.displayBookmarkThisButton ?? true)) {
+    return false;
+  }
+  if (view === 'searchResults') {
+    return config.displayBookmarkThisButtonOnSearchResults ?? true;
+  }
+  if (view === 'fullDisplay') {
+    return config.displayBookmarkThisButtonOnFullDisplay ?? true;
+  }
+  return true;
 }

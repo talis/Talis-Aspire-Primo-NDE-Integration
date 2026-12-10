@@ -160,6 +160,93 @@ describe('TarlBookmarkButtonComponent', () => {
     });
   });
 
+  describe('per-view visibility', () => {
+    function createIn(wrapperTag: string, params: any) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [TarlBookmarkButtonComponent],
+        providers: [{ provide: 'MODULE_PARAMETERS', useValue: params }],
+      });
+      fixture = TestBed.createComponent(TarlBookmarkButtonComponent);
+      component = fixture.componentInstance;
+      const wrapper = document.createElement(wrapperTag);
+      document.body.appendChild(wrapper);
+      wrapper.appendChild(fixture.nativeElement);
+      component['hostComponent'] = { searchResult: mockSearchResultWithMMS };
+      return wrapper;
+    }
+
+    afterEach(() => {
+      document
+        .querySelectorAll('nde-search-results-container, nde-full-display-container')
+        .forEach((n) => n.remove());
+    });
+
+    it('shows the button in both views for a legacy config without per-view settings', () => {
+      createIn('nde-search-results-container', mockModuleParameters);
+      component.ngOnInit();
+      expect(component.view).toBe('searchResults');
+      expect(component.displayButton).toBe(true);
+      expect(component.bookmarkableItems.length).toBe(1);
+
+      createIn('nde-full-display-container', mockModuleParameters);
+      component.ngOnInit();
+      expect(component.view).toBe('fullDisplay');
+      expect(component.displayButton).toBe(true);
+      expect(component.bookmarkableItems.length).toBe(1);
+    });
+
+    it('hides the button in search results only when configured', () => {
+      const params = {
+        talisAspire: {
+          ...mockModuleParameters.talisAspire,
+          displayBookmarkThisButtonOnSearchResults: false,
+        },
+      };
+      createIn('nde-search-results-container', params);
+      fixture.detectChanges();
+      expect(component.displayButton).toBe(false);
+      expect(fixture.nativeElement.querySelectorAll('button').length).toBe(0);
+
+      createIn('nde-full-display-container', params);
+      fixture.detectChanges();
+      expect(component.displayButton).toBe(true);
+      expect(fixture.nativeElement.querySelectorAll('button').length).toBe(1);
+    });
+
+    it('hides the button in full display only when configured', () => {
+      const params = {
+        talisAspire: {
+          ...mockModuleParameters.talisAspire,
+          displayBookmarkThisButtonOnFullDisplay: false,
+        },
+      };
+      createIn('nde-full-display-container', params);
+      fixture.detectChanges();
+      expect(component.displayButton).toBe(false);
+      expect(fixture.nativeElement.querySelectorAll('button').length).toBe(0);
+
+      createIn('nde-search-results-container', params);
+      fixture.detectChanges();
+      expect(component.displayButton).toBe(true);
+      expect(fixture.nativeElement.querySelectorAll('button').length).toBe(1);
+    });
+
+    it('does not rebuild on record navigation when hidden for this view', () => {
+      const params = {
+        talisAspire: {
+          ...mockModuleParameters.talisAspire,
+          displayBookmarkThisButtonOnSearchResults: false,
+        },
+      };
+      createIn('nde-search-results-container', params);
+      component.ngOnInit();
+      component['hostComponent'].searchResult = mockSearchResultWithoutMMS;
+      component.ngDoCheck();
+      expect(component.bookmarkableItems.length).toBe(0);
+    });
+  });
+
   describe('ngDoCheck', () => {
     it('should rebuild bookmark URL when Primo swaps in a new record', () => {
       component['hostComponent'] = { searchResult: mockSearchResultWithMMS };

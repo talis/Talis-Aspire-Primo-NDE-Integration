@@ -114,9 +114,18 @@ The following fields are optional. If not provided, sensible defaults will be us
 - **`relatedListsDisplayLabel`** (string, optional): Text label for the related lists section
   - Default: `"Cited on reading lists:"`
 
-- **`displayBookmarkThisButton`** (boolean, optional): Whether to show the bookmark button
+- **`displayBookmarkThisButton`** (boolean, optional): Whether to show the bookmark button at all
   - Default: `true`
-  - Set to `false` to disable the bookmark functionality
+  - Set to `false` to disable the bookmark functionality everywhere (overrides the two per-view settings below)
+
+- **`displayBookmarkThisButtonOnSearchResults`** (boolean, optional): Whether to show the bookmark button on each record in the search results list
+  - Default: `true`
+  - Set to `false` to show the button only on the full record page
+
+- **`displayBookmarkThisButtonOnFullDisplay`** (boolean, optional): Whether to show the bookmark button on the full record page
+  - Default: `true`
+  - Set to `false` to show the button only in the search results list
+  - Configurations created before these two settings existed keep showing the button in both places, so no change is needed unless you want to hide it in one view
 
 - **`bookmarkThisTitleAttribute`** (string, optional): Tooltip text for the bookmark button
   - Default: `"bookmark this item to reading lists"`

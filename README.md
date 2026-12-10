@@ -179,6 +179,7 @@ When developing locally using the proxy (localhost:4201), you need to provide yo
 - It automatically fetches `/assets/talis-aspire-local-config.json` 
 - This config **overrides** the MODULE_PARAMETERS from the live Primo site
 - Your test values are used instead of the live configuration
+- The proxy (`proxy/proxy.conf.mjs`) also injects this add-on into the view's `ndeAddons` in the proxied configuration response, pointing at the locally served `remoteEntry.js`. This means you can test against any customer's Primo (set it in `proxy/proxy.const.mjs`) even if that customer has not configured the add-on on the view yet. The add-on name comes from `ADDON_NAME` in `build-settings.env` and the properties from the local config file above.
 
 ### Important Notes
 

@@ -8,6 +8,8 @@
     "displayBookmarkThisButton": true,
     "displayBookmarkThisButtonOnSearchResults": true,
     "displayBookmarkThisButtonOnFullDisplay": true,
+    "bookmarkThisButtonRequireLogin": false,
+    "bookmarkThisButtonUserGroups": [],
     "bookmarkThisTitleAttribute": "bookmark this item to reading lists",
     "bookmarkThisButtonText": "Send To Reading Lists"
   }

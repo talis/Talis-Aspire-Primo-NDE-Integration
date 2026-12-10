@@ -1,4 +1,4 @@
-import { getTalisAspireConfig, TALIS_ASPIRE_DEFAULTS, shouldDisplayBookmarkButton, detectPrimoView } from './talis-aspire.config';
+import { getTalisAspireConfig, TALIS_ASPIRE_DEFAULTS, shouldDisplayBookmarkButton, detectPrimoView, coerceStringList } from './talis-aspire.config';
 
 describe('talis-aspire.config', () => {
   describe('getTalisAspireConfig', () => {
@@ -173,6 +173,39 @@ describe('talis-aspire.config', () => {
       expect(detectPrimoView(el, '/nde/fulldisplay')).toBe('fullDisplay');
       expect(detectPrimoView(el, '/nde/search')).toBe('searchResults');
       expect(detectPrimoView(null, '/nde/home')).toBe('unknown');
+    });
+  });
+
+  describe('user restriction settings', () => {
+    const base = { baseUrl: 'https://test.rl.talis.com/', mmsIdInstitutionCode: 1234 };
+
+    it('defaults to no restriction and debug off', () => {
+      const config = getTalisAspireConfig(base);
+      expect(config.bookmarkThisButtonRequireLogin).toBe(false);
+      expect(config.bookmarkThisButtonUserGroups).toEqual([]);
+      expect(config.debug).toBe(false);
+    });
+
+    it('accepts an array of user groups', () => {
+      const config = getTalisAspireConfig({ ...base, bookmarkThisButtonUserGroups: ['STAFF', 'FACULTY'] });
+      expect(config.bookmarkThisButtonUserGroups).toEqual(['STAFF', 'FACULTY']);
+    });
+
+    it('accepts a comma-separated string of user groups as sent by Alma', () => {
+      const config = getTalisAspireConfig({ ...base, bookmarkThisButtonUserGroups: ' STAFF, FACULTY ,,' });
+      expect(config.bookmarkThisButtonUserGroups).toEqual(['STAFF', 'FACULTY']);
+    });
+
+    it('coerces string booleans for requireLogin and debug', () => {
+      const config = getTalisAspireConfig({ ...base, bookmarkThisButtonRequireLogin: 'true', debug: 'true' });
+      expect(config.bookmarkThisButtonRequireLogin).toBe(true);
+      expect(config.debug).toBe(true);
+    });
+
+    it('coerceStringList ignores junk', () => {
+      expect(coerceStringList(undefined)).toEqual([]);
+      expect(coerceStringList(42)).toEqual([]);
+      expect(coerceStringList(['A', 7, ' B '])).toEqual(['A', 'B']);
     });
   });
 });
